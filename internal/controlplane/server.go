@@ -63,21 +63,20 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name := strings.TrimSpace(input.Name)
-
-	if name == "" || utf8.RuneCountInString(input.Name) > 100 {
+	name, ok := validateName(input.Name)
+	if !ok {
 		h.writeJSONError(w, http.StatusUnprocessableEntity, "invalid name")
 		return
 	}
+
+	input.Name = name
 
 	if input.Timezone == "" {
 		input.Timezone = "UTC"
 	}
 
-	_, err = time.LoadLocation(input.Timezone)
-
-	if err != nil {
-		h.writeJSONError(w, http.StatusUnprocessableEntity, "invalide timezone")
+	if !validateTimezone(input.Timezone) {
+		h.writeJSONError(w, http.StatusUnprocessableEntity, "invalid timezone")
 		return
 	}
 
@@ -101,7 +100,7 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 
 	deleted := h.store.Delete(id)
 	if !deleted {
-		h.writeJSONError(w, http.StatusNotFound, "Project not found")
+		h.writeJSONError(w, http.StatusNotFound, "project not found")
 		return
 	}
 
@@ -119,21 +118,17 @@ func (h *Handler) PatchProject(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if input.Name != nil {
-		name := strings.TrimSpace(*input.Name)
-
-		if name == "" || utf8.RuneCountInString(*input.Name) > 100 {
+		name, ok := validateName(*input.Name)
+		if !ok {
 			h.writeJSONError(w, http.StatusUnprocessableEntity, "invalid name")
 			return
 		}
+
+		*input.Name = name
 	}
 
 	if input.Timezone != nil {
-		if *input.Timezone == "" {
-			h.writeJSONError(w, http.StatusUnprocessableEntity, "invalid timezone")
-			return
-		}
-
-		if _, err := time.LoadLocation(*input.Timezone); err != nil {
+		if !validateTimezone(*input.Timezone) {
 			h.writeJSONError(w, http.StatusUnprocessableEntity, "invalid timezone")
 			return
 		}
@@ -191,4 +186,23 @@ func (h *Handler) ListProjects(w http.ResponseWriter, r *http.Request) {
 	}); err != nil {
 		h.logger.Error("Failed to encode projects", "error", err)
 	}
+}
+
+func validateName(value string) (string, bool) {
+	name := strings.TrimSpace(value)
+
+	if name == "" || utf8.RuneCountInString(name) > 100 {
+		return "", false
+	}
+
+	return name, true
+}
+
+func validateTimezone(value string) bool {
+	if value == "" {
+		return false
+	}
+
+	_, err := time.LoadLocation(value)
+	return err == nil
 }

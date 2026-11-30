@@ -101,3 +101,17 @@ DELETE {{baseUrl}}/v1/projects/{{id}}
 
 ### 13. Get deleted project - 404
 GET {{baseUrl}}/v1/projects/{{id}}
+
+
+### Create with spaces
+POST {{baseUrl}}/v1/projects
+Content-Type: application/json
+
+{"name":"  Acme  "}
+
+
+### Patch with spaces
+PATCH {{baseUrl}}/v1/projects/{{id}}
+Content-Type: application/json
+
+{"name":"  Microsoft  "}
